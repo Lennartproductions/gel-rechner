@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gel-Rechner – DIY Fahrradgel selbst mischen</title>
+<meta name="description" content="Energiegel fürs Rennrad selbst machen: Konsistenz einstellen, Zutaten berechnen, bis zu 90 % gegenüber gekauften Gels sparen.">
+<meta name="theme-color" content="#FAF8F4">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gel-Rechner">
+<style>
+  :root {
+    --bg: #FFFFFF; --card: #FFFFFF; --ink: #1A1714; --muted: #877F75;
+    --line: #E2DCD2; --accent: #E8623A; --accent-soft: #FCE9E1; --accent-dim: #FBF1EC;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html { background: var(--bg); }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .wrap { max-width: 30rem; margin: 0 auto; padding: 2.25rem 1.25rem 3rem; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+
+  header { display: flex; gap: 1rem; align-items: center; margin-bottom: 2rem; }
+  .element {
+    flex: none; width: 4.6rem; height: 4.6rem; border: 1.5px solid var(--accent);
+    border-radius: .6rem; padding: .4rem .5rem; position: relative;
+    background: linear-gradient(160deg, var(--accent-soft), #fff);
+  }
+  .element .nr { font-size: .58rem; color: var(--accent); font-family: ui-monospace, Menlo, monospace; }
+  .element .sym { font-size: 1.7rem; font-weight: 800; letter-spacing: -.03em; line-height: 1.1; color: var(--ink); }
+  .element .ratio { position: absolute; bottom: .35rem; left: .5rem; font-size: .55rem; color: var(--muted); font-family: ui-monospace, Menlo, monospace; }
+  .eyebrow { font-family: ui-monospace, Menlo, monospace; font-size: .62rem; letter-spacing: .22em; text-transform: uppercase; color: var(--accent); margin-bottom: .3rem; }
+  h1 { font-size: 1.7rem; letter-spacing: -.03em; line-height: 1.05; }
+  .sub { font-size: .8rem; color: var(--muted); margin-top: .4rem; max-width: 17rem; }
+
+  .card {
+    background: #FBFAF8;
+    border: 1px solid var(--line); border-radius: 1rem; padding: 1.25rem; margin-bottom: .9rem;
+    box-shadow: 0 1px 3px rgba(26,23,20,.06);
+  }
+  h2 { font-family: ui-monospace, Menlo, monospace; font-size: .62rem; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-bottom: .9rem; }
+  .row { display: flex; justify-content: space-between; align-items: baseline; }
+  label, .label { font-size: .85rem; font-weight: 500; color: var(--muted); }
+  .big { font-size: 1.6rem; font-weight: 700; color: var(--accent); }
+  .big small { font-size: .85rem; font-weight: 400; color: var(--muted); }
+
+  input[type=range] {
+    width: 100%; height: .45rem; border-radius: 999px; appearance: none; -webkit-appearance: none;
+    margin-top: 1rem; cursor: pointer; background: var(--line); outline-offset: 6px;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 1.6rem; height: 1.6rem; border-radius: 50%;
+    background: #fff; border: 2.5px solid var(--accent);
+    box-shadow: 0 1px 5px rgba(232,98,58,.35);
+  }
+  .scale { display: flex; justify-content: space-between; font-size: .68rem; color: var(--muted); margin-top: .5rem; }
+  .pillrow { margin-top: 1rem; display: flex; align-items: center; gap: .55rem; flex-wrap: wrap; }
+  .pill {
+    border: 1px solid var(--accent); color: var(--accent); font-size: .62rem; font-weight: 700;
+    padding: .26rem .7rem; border-radius: 999px; letter-spacing: .1em;
+    background: var(--accent-dim); font-family: ui-monospace, Menlo, monospace;
+  }
+  .pillinfo { font-size: .72rem; color: var(--muted); }
+
+  .stepper { display: flex; align-items: center; gap: .75rem; }
+  .stepper button {
+    width: 2.5rem; height: 2.5rem; border-radius: 50%; border: 1px solid var(--line);
+    background: #fff; font-size: 1.25rem; color: var(--ink); cursor: pointer; line-height: 1;
+  }
+  .stepper button:active { border-color: var(--accent); color: var(--accent); }
+  .stepper span { font-size: 1.5rem; font-weight: 700; width: 2rem; text-align: center; }
+
+  ul.zutaten { list-style: none; }
+  ul.zutaten li { display: flex; justify-content: space-between; padding: .55rem 0; border-bottom: 1px solid var(--line); font-size: .9rem; }
+  ul.zutaten li:last-child { border-bottom: 0; }
+  ul.zutaten b { font-family: ui-monospace, Menlo, monospace; font-weight: 700; color: var(--accent); }
+
+  .stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: .5rem; text-align: center; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+  .stats p.v { font-family: ui-monospace, Menlo, monospace; font-size: 1.05rem; font-weight: 700; }
+  .stats p.k { font-size: .6rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin-top: .15rem; }
+  .note { font-size: .7rem; color: var(--muted); margin-top: .9rem; }
+
+  .sharebtn {
+    width: 100%; margin-top: 1.1rem; padding: .85rem; font: inherit; font-weight: 700; font-size: .9rem;
+    background: var(--accent); color: #fff; border: 0; border-radius: .65rem; cursor: pointer;
+  }
+  .sharebtn:active { filter: brightness(.92); }
+
+  .kosten { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+  .kbox { border: 1px solid var(--line); border-radius: .75rem; padding: .95rem; text-align: center; }
+  .kbox.win { border-color: var(--accent); background: var(--accent-dim); }
+  .kbox p.v { font-family: ui-monospace, Menlo, monospace; font-size: 1.45rem; font-weight: 700; }
+  .kbox.win p.v { color: var(--accent); }
+  .kbox p.k { font-size: .65rem; color: var(--muted); margin-top: .25rem; }
+  .saving { margin-top: .9rem; text-align: center; font-size: .85rem; color: var(--muted); }
+  .saving b { color: var(--accent); font-weight: 800; }
+
+  .ad-tag { font-size: .58rem; font-weight: 600; color: var(--muted); border: 1px solid var(--line); border-radius: .3rem; padding: .12rem .4rem; vertical-align: middle; margin-left: .45rem; letter-spacing: .08em; }
+  ul.produkte { list-style: none; }
+  ul.produkte li { padding: .65rem 0; border-bottom: 1px solid var(--line); }
+  ul.produkte li:last-child { border-bottom: 0; }
+  ul.produkte a { display: flex; justify-content: space-between; align-items: center; gap: 1rem; color: var(--ink); text-decoration: none; font-size: .875rem; }
+  ul.produkte a span.go {
+    font-family: ui-monospace, Menlo, monospace; font-size: .72rem; font-weight: 700; white-space: nowrap;
+    border: 1px solid var(--accent); color: var(--accent); padding: .32rem .65rem; border-radius: .45rem; background: var(--accent-dim);
+  }
+  ol { padding-left: 1.25rem; font-size: .875rem; line-height: 1.6; color: #4A443D; }
+  ol li { margin-bottom: .5rem; }
+  ol li::marker { font-family: ui-monospace, Menlo, monospace; color: var(--accent); font-weight: 700; }
+  footer { font-size: .66rem; color: var(--muted); line-height: 1.6; margin-top: 1.5rem; }
+
+  .toast {
+    position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%) translateY(200%);
+    background: var(--ink); color: #fff; font-size: .8rem; font-weight: 700;
+    padding: .65rem 1.2rem; border-radius: 999px; transition: transform .25s ease; z-index: 10;
+    opacity: 0; pointer-events: none;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="element" aria-hidden="true">
+      <span class="nr">No. 90</span>
+      <p class="sym">Gl</p>
+      <span class="ratio">1 : 0,82</span>
+    </div>
+    <div>
+      <p class="eyebrow">DIY · Rennrad-Fueling</p>
+      <h1>Gel-Rechner</h1>
+      <p class="sub">Energiegel selbst mischen. Für 150-ml-Softflasks.</p>
+    </div>
+  </header>
+
+  <section class="card">
+    <div class="row">
+      <label for="kh">Kohlenhydrate pro Flask</label>
+      <span class="big mono" id="khOut">100 <small>g</small></span>
+    </div>
+    <input type="range" id="kh" min="65" max="130" step="5" value="100">
+    <div class="scale"><span>Dünnflüssig</span><span>Dickflüssig</span></div>
+    <div class="pillrow">
+      <span class="pill" id="konsName">SIRUPARTIG</span>
+      <span class="pillinfo" id="konsInfo">geht ohne Wasser runter</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="row" style="align-items:center">
+      <span class="label">Anzahl Flasks</span>
+      <div class="stepper">
+        <button id="minus" aria-label="Eine Flask weniger">−</button>
+        <span class="mono" id="flaskOut">2</span>
+        <button id="plus" aria-label="Eine Flask mehr">+</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 id="zutatenTitel">Dein Mix · 2 Flasks</h2>
+    <ul class="zutaten" id="zutaten"></ul>
+    <div class="stats">
+      <div><p class="v" id="sKh">100 g</p><p class="k">KH / Flask</p></div>
+      <div><p class="v" id="sKcal">400</p><p class="k">kcal / Flask</p></div>
+      <div><p class="v" id="sZeit">1:32 h</p><p class="k">bei 65 g/h</p></div>
+    </div>
+    <p class="note" id="volInfo" style="text-align:center"></p>
+    <button class="sharebtn" id="share">Mix als Link kopieren</button>
+  </section>
+
+  <section class="card">
+    <h2>Kostenvergleich pro Flask</h2>
+    <div class="kosten">
+      <div class="kbox win">
+        <p class="v" id="kostenDiy">0,50 €</p>
+        <p class="k">Selbst gemischt</p>
+      </div>
+      <div class="kbox">
+        <p class="v" id="kostenKauf">10,00 €</p>
+        <p class="k">Gekaufte Gels, gleiche KH-Menge</p>
+      </div>
+    </div>
+    <p class="saving">Du sparst <b id="ersparnis">95 %</b></p>
+    <p class="note">Basis: Großgebinde-Preise für Zutaten, ca. 2,50 € pro 25-g-KH-Gel im Handel.</p>
+  </section>
+
+  <section class="card">
+    <h2>Zutaten &amp; Zubehör <span class="ad-tag">ANZEIGE</span></h2>
+    <ul class="produkte" id="produkte"></ul>
+    <p class="note">Affiliate-Links: Kaufst du darüber ein, erhalte ich eine kleine Provision. Der Preis ändert sich für dich nicht.</p>
+  </section>
+
+  <section class="card">
+    <h2>Zubereitung</h2>
+    <ol>
+      <li><span class="mono" id="wasserStep">150</span> ml Wasser auf ca. 40 °C erwärmen, nicht heiß werden lassen.</li>
+      <li>Salz und Zitronensaft einrühren, bis das Salz gelöst ist.</li>
+      <li>Maltodextrin und Fructose portionsweise einrühren, 1–2 Minuten klümpchenfrei rühren.</li>
+      <li>Auf Handwärme abkühlen lassen.</li>
+      <li>Geschmackstropfen dazu, probieren, bei Bedarf nachdosieren.</li>
+      <li>In die Flasks füllen, etwas Luftraum oben lassen.</li>
+    </ol>
+    <p class="note">Haltbarkeit: 5 Tage im Kühlschrank oder Flasks direkt einfrieren – tauen in der Trikottasche auf.</p>
+  </section>
+
+  <footer>
+    Alle Nährwert- und Dosierungsangaben sind Richtwerte ohne Gewähr und ersetzen keine individuelle Ernährungsberatung.
+    Verträglichkeit immer erst im Training testen, nie im Wettkampf. Das Glucose-Fructose-Verhältnis von 1 : 0,82 orientiert
+    sich am aktuellen Stand der Sportwissenschaft für Aufnahmeraten bis 90–120 g Kohlenhydrate pro Stunde.
+  </footer>
+
+</div>
+<div class="toast" id="toast">Link kopiert</div>
+
+<script>
+/* ============================================================
+   KONFIGURATION – hier deine Affiliate-Links eintragen.
+   url leer lassen ("") blendet das Produkt aus.
+   ============================================================ */
+const PRODUKTE = [
+  { name: "Maltodextrin DE 19 · 3 kg",       url: "https://DEIN-AFFILIATE-LINK-MALTODEXTRIN" },
+  { name: "Fructose · 3 kg",                 url: "https://DEIN-AFFILIATE-LINK-FRUCTOSE" },
+  { name: "Geschmackstropfen (Lebensmittelaroma)", url: "https://DEIN-AFFILIATE-LINK-AROMA" },
+  { name: "Soft-Flasks 150 ml (2er-Set)",    url: "https://DEIN-AFFILIATE-LINK-FLASKS" },
+  { name: "Silikontrichter klein",           url: "https://DEIN-AFFILIATE-LINK-TRICHTER" },
+];
+
+/* Preisannahmen für den Kostenvergleich (€) */
+const PREIS = {
+  maltoProGramm:    10 / 3000,
+  fructoseProGramm: 14 / 3000,
+  aromaProTropfen:  7 / 600,
+  zitroneProMl:     1.5 / 200,
+  kaufGelPro25gKh:  2.50,
+};
+/* ============================================================ */
+
+const KH_MIN = 65, KH_MAX = 130;
+let kh = 100, flasks = 2;
+
+const q = new URLSearchParams(location.search);
+if (q.has("kh"))     kh = Math.min(KH_MAX, Math.max(KH_MIN, Math.round(+q.get("kh") / 5) * 5)) || 100;
+if (q.has("flasks")) flasks = Math.min(12, Math.max(1, +q.get("flasks"))) || 2;
+
+function perFlask(kh) {
+  const t = (kh - KH_MIN) / (KH_MAX - KH_MIN);
+  const malto = kh / 1.82;
+  const fructose = (kh * 0.82) / 1.82;
+  const wasser = 95 - 47 * t;
+  const zitrone = 8 + 4 * t;
+  const volumen = wasser + zitrone + (malto + fructose) * 0.63;
+  return { malto, fructose, wasser, zitrone, volumen };
+}
+
+function konsistenz(kh) {
+  if (kh < 80)   return ["DÜNNFLÜSSIG", "pur trinkbar, wie Sirup-Getränk"];
+  if (kh <= 110) return ["SIRUPARTIG", "geht ohne Wasser runter"];
+  return ["DICKFLÜSSIG", "Wasser dazu trinken"];
+}
+
+function salzTL(n) {
+  const viertel = Math.max(1, Math.round((n / 6) * 4));
+  const ganz = Math.floor(viertel / 4), rest = viertel % 4;
+  const frac = ["", "¼", "½", "¾"][rest];
+  return (ganz ? ganz + (frac ? " " : "") : "") + frac + " TL";
+}
+
+function fmtH(kh) {
+  const h = kh / 65, hh = Math.floor(h), mm = Math.round((h - hh) * 60);
+  return mm === 0 ? hh + " h" : hh + ":" + String(mm).padStart(2, "0") + " h";
+}
+
+function euro(x) {
+  return x.toFixed(2).replace(".", ",") + " €";
+}
+
+function render() {
+  const p = perFlask(kh);
+  const [kName, kInfo] = konsistenz(kh);
+  const t = (kh - KH_MIN) / (KH_MAX - KH_MIN);
+
+  document.getElementById("khOut").innerHTML = kh + " <small>g</small>";
+  document.getElementById("konsName").textContent = kName;
+  document.getElementById("konsInfo").textContent = kInfo;
+  document.getElementById("flaskOut").textContent = flasks;
+  document.getElementById("zutatenTitel").textContent =
+    "Dein Mix · " + flasks + (flasks === 1 ? " Flask" : " Flasks");
+
+  const slider = document.getElementById("kh");
+  slider.value = kh;
+  slider.style.background =
+    "linear-gradient(to right, var(--accent-soft), var(--accent) " + t * 100 + "%, var(--line) " + t * 100 + "%)";
+
+  const rows = [
+    ["Maltodextrin (DE 18–20)", Math.round(p.malto * flasks) + " g"],
+    ["Fructose", Math.round(p.fructose * flasks) + " g"],
+    ["Wasser", Math.round(p.wasser * flasks) + " ml"],
+    ["Zitronensaft", Math.round(p.zitrone * flasks) + " ml"],
+    ["Speisesalz", salzTL(flasks)],
+    ["Geschmackstropfen", (2 * flasks) + " Tropfen"],
+  ];
+  document.getElementById("zutaten").innerHTML =
+    rows.map(r => "<li><span>" + r[0] + "</span><b>" + r[1] + "</b></li>").join("");
+
+  document.getElementById("sKh").textContent = kh + " g";
+  document.getElementById("sKcal").textContent = Math.round(kh * 4 / 10) * 10;
+  document.getElementById("sZeit").textContent = fmtH(kh);
+  document.getElementById("volInfo").textContent =
+    "Füllvolumen ca. " + Math.round(p.volumen) + " ml " +
+    (p.volumen > 145 ? "– randvoll, vorsichtig füllen" : "– passt mit Luftraum");
+  document.getElementById("wasserStep").textContent = Math.round(p.wasser * flasks);
+
+  const diy =
+    p.malto * PREIS.maltoProGramm +
+    p.fructose * PREIS.fructoseProGramm +
+    p.zitrone * PREIS.zitroneProMl +
+    2 * PREIS.aromaProTropfen;
+  const kauf = (kh / 25) * PREIS.kaufGelPro25gKh;
+  document.getElementById("kostenDiy").textContent = euro(diy);
+  document.getElementById("kostenKauf").textContent = euro(kauf);
+  document.getElementById("ersparnis").textContent = Math.round((1 - diy / kauf) * 100) + " %";
+}
+
+function renderProdukte() {
+  document.getElementById("produkte").innerHTML = PRODUKTE
+    .filter(p => p.url && !p.url.includes("DEIN-AFFILIATE-LINK"))
+    .map(p =>
+      '<li><a href="' + p.url + '" target="_blank" rel="sponsored noopener">' +
+      "<span>" + p.name + "</span><span class='go'>Zum Shop →</span></a></li>"
+    ).join("") ||
+    "<li style='font-size:.8rem;color:var(--muted);padding:.5rem 0'>Produktempfehlungen folgen in Kürze.</li>";
+}
+
+document.getElementById("kh").addEventListener("input", e => { kh = +e.target.value; render(); });
+document.getElementById("minus").addEventListener("click", () => { flasks = Math.max(1, flasks - 1); render(); });
+document.getElementById("plus").addEventListener("click", () => { flasks = Math.min(12, flasks + 1); render(); });
+
+document.getElementById("share").addEventListener("click", () => {
+  const url = location.origin + location.pathname + "?kh=" + kh + "&flasks=" + flasks;
+  navigator.clipboard.writeText(url).then(() => {
+    const toast = document.getElementById("toast");
+    toast.classList.add("show");
+    setTimeout(() => toast.classList.remove("show"), 1800);
+  });
+});
+
+render();
+renderProdukte();
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
